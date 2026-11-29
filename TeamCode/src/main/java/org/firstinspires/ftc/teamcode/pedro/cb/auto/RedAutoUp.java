@@ -32,13 +32,14 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Plow;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Separator;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Shooter;
+import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 @Autonomous(name="RedAutoUp", group="Auto", preselectTeleOp="TeleOpJava")
 //@Disabled // Uncomment when ready to test
 public class RedAutoUp extends OpMode {
 
-    int TPS_Poll_Wall = 1520;
-    int TPS_Nect_Wall = 1900;
+    int TPS_Poll_Wall = 1590;
+    int TPS_Nect_Wall = 1760;
     private boolean tagFound = false;
 
     private final LimelightClusterTracker vision = new LimelightClusterTracker();
@@ -90,11 +91,11 @@ public class RedAutoUp extends OpMode {
     private Command autoRoutine() {
         return parallel(
                 // 1. Background shooter flywheels (runs for the entire match)
-                Shooter.run(TPS_Poll_Wall, TPS_Nect_Wall),
+                ShooterPIDF.run(TPS_Poll_Wall, TPS_Nect_Wall),
 
                 sequential(
                         // --- PHASE 1: INITIAL SPIN-UP WAIT & SHOOT ---
-                        waitMs(5500), // Wait for flywheels to reach target speed before firing
+                        waitMs(3000), // Wait for flywheels to reach target speed before firing
                         race(
                                 parallel(
                                         Kicker.run(-0.7, -1.0)
@@ -246,7 +247,8 @@ public class RedAutoUp extends OpMode {
 
         Intake.init(hardwareMap);
         Kicker.init(hardwareMap);
-        Shooter.init(hardwareMap);
+        //Shooter.init(hardwareMap);
+        ShooterPIDF.init(hardwareMap);
         Plow.init(hardwareMap);
     }
 

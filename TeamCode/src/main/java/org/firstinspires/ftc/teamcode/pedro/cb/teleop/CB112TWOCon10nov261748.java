@@ -23,6 +23,7 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 @TeleOp(name = "CB112TWOCon10nov261748 (Blocks to Java)")
+@Disabled
 public class CB112TWOCon10nov261748 extends OpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();

@@ -32,13 +32,16 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Plow;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Separator;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Shooter;
+import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 @Autonomous(name="BlueAutoUp", group="Auto", preselectTeleOp="TeleOpJava")
 //@Disabled // Uncomment when ready to test
 public class BlueAutoUp extends OpMode {
 
-    int TPS_Poll_Wall = 1520;
-    int TPS_Nect_Wall = 1900;
+    int TPS_Poll_Wall = 1590;
+    int TPS_Poll_Wall2 = 1610;
+    int TPS_Poll_Wall3 = 1630;
+    int TPS_Nect_Wall = 1760;
     private boolean tagFound = false;
 
     private final LimelightClusterTracker vision = new LimelightClusterTracker();
@@ -47,7 +50,7 @@ public class BlueAutoUp extends OpMode {
     private final PoseFactory poseFactory  = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(80, 136, 90);
-    private final Pose flower = poseFactory.of(121.5, 96, 0);
+    private final Pose flower = poseFactory.of(121, 96, 0);
     private final Pose flowerControl1 = poseFactory.of(105, 95, 0);
     private final Pose shootPollen1 = poseFactory.of(80, 136, 90);
     private final Pose shootPollen1Control1 = poseFactory.of(120, 95, 0);
@@ -83,11 +86,11 @@ public class BlueAutoUp extends OpMode {
     private Command autoRoutine() {
         return parallel(
                 // 1. Background shooter flywheels (runs for the entire match)
-                Shooter.run(TPS_Poll_Wall, TPS_Nect_Wall),
+                ShooterPIDF.run(TPS_Poll_Wall, TPS_Nect_Wall),
 
                 sequential(
                         // --- PHASE 1: INITIAL SPIN-UP WAIT & SHOOT ---
-                        waitMs(5500), // Spin up shooter for 5.5 seconds
+                        waitMs(3000), // Spin up shooter for 5.5 seconds
                         race(
                                 parallel(
                                         Kicker.run(-0.7, -1.0)
@@ -112,15 +115,15 @@ public class BlueAutoUp extends OpMode {
                                         // 3-second plow wiggle at the flower
                                         race(
                                                 sequential(
-                                                        Plow.run(0.85),
+                                                        Plow.run(0.82),
                                                         waitMs(250),
                                                         Plow.run(0.93),
                                                         waitMs(250),
-                                                        Plow.run(0.85),
+                                                        Plow.run(0.82),
                                                         waitMs(250),
                                                         Plow.run(0.93),
                                                         waitMs(250),
-                                                        Plow.run(0.85),
+                                                        Plow.run(0.82),
                                                         waitMs(250),
                                                         Plow.run(0.93),
                                                         waitMs(250),
@@ -133,7 +136,10 @@ public class BlueAutoUp extends OpMode {
                                         // Retract plow and drive back to shooting position
                                         parallel(
                                                 Plow.run(0),
-                                                follow(follower, shootPollen1())
+                                                follow(follower, shootPollen1()),
+                                                Command.build()
+                                                        .setStart(() -> ShooterPIDF.setTargets(TPS_Poll_Wall2, TPS_Nect_Wall))
+                                                        .setDone(() -> true)
                                         )
                                 )
                         ),
@@ -170,7 +176,10 @@ public class BlueAutoUp extends OpMode {
                                         // SAFETY: Stop kicker
                                         race(
                                                 Kicker.run(0, 0),
-                                                waitMs(50)
+                                                waitMs(50),
+                                                Command.build()
+                                                        .setStart(() -> ShooterPIDF.setTargets(TPS_Poll_Wall3, TPS_Nect_Wall))
+                                                        .setDone(() -> true)
                                         ),
                                         follow(follower, collectingWallPollen()),
                                         // Intake collection of wall pollen
@@ -178,7 +187,7 @@ public class BlueAutoUp extends OpMode {
                                                 parallel(
                                                         Intake.run(-1)
                                                 ),
-                                                waitMs(3000)
+                                                waitMs(2000)
                                         ),
                                         // SAFETY: Stop intake
                                         race(
@@ -197,6 +206,7 @@ public class BlueAutoUp extends OpMode {
                                         race(
                                                 Kicker.run(0, 0),
                                                 waitMs(50)
+
                                         ),
                                         follow(follower, park())
                                 ),
@@ -239,7 +249,8 @@ public class BlueAutoUp extends OpMode {
 
         Intake.init(hardwareMap);
         Kicker.init(hardwareMap);
-        Shooter.init(hardwareMap);
+        //Shooter.init(hardwareMap);
+        ShooterPIDF.init(hardwareMap);
         Plow.init(hardwareMap);
     }
 

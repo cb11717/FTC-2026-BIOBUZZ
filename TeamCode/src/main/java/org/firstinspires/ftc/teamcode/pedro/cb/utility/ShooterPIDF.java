@@ -16,6 +16,9 @@ public class ShooterPIDF {
     private static DcMotor nectarShooterMotor;
     private static DcMotor pollenShooterMotor;
 
+    private static double activePollTarget = 0.0;
+    private static double activeNectTarget = 0.0;
+
     // Tune each controller independently on your robot:
     // kF ≈ (steady motor power) / (steady TPS at that power)
     private static final VelocityPIDF pollenPid = new VelocityPIDF(
@@ -27,16 +30,21 @@ public class ShooterPIDF {
     );
 
     private static final VelocityPIDF nectarPid = new VelocityPIDF(
-            0.0004,  // kP
-            0.0001,  // kI
-            0.00001, // kD
-            0.00032, // kF
-            5000.0   // integralMax
+            0.0009,  // kP
+            0.00007,  // kI
+            0, // kD
+            0.00036, // kF
+            250.0   // integralMax
     );
 
     public static void init(HardwareMap hardwareMap) {
         nectarShooterMotor = hardwareMap.get(DcMotor.class, "NectShoot");
         nectarShooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
+        activePollTarget = 0.0;
+        activeNectTarget = 0.0;
+
+
        /* if (nectarShooterMotor instanceof DcMotorEx) {
             ((DcMotorEx) nectarShooterMotor).setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         }
@@ -65,6 +73,12 @@ public class ShooterPIDF {
         applyMotorPidf(nectarShooterMotor, nectarPid, nectTargetTps);
     }
 
+    public static void setTargets(double pollTargetTps, double nectTargetTps) {
+        activePollTarget = pollTargetTps;
+        activeNectTarget = nectTargetTps;
+        updateTargets(activePollTarget, activeNectTarget);
+    }
+
     private static void applyMotorPidf(DcMotor motor, VelocityPIDF pid, double targetTps) {
         if (motor == null) {
             return;
@@ -90,9 +104,11 @@ public class ShooterPIDF {
                 .setStart(() -> {
                     pollenPid.reset();
                     nectarPid.reset();
-                    updateTargets(PollShooterVel, NectShooterVel);
+                    activePollTarget = PollShooterVel;
+                    activeNectTarget = NectShooterVel;
+                    updateTargets(activePollTarget, activeNectTarget);
                 })
-                .setExecute(() -> updateTargets(PollShooterVel, NectShooterVel))
+                .setExecute(() -> updateTargets(activePollTarget, activeNectTarget))
                 .setDone(() -> false)
                 .setEnd(interrupted -> stopAll());
     }

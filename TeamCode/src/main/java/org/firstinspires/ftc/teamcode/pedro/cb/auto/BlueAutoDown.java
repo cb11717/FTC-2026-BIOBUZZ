@@ -31,16 +31,19 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Plow;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Separator;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Shooter;
+import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 @Autonomous(name="BlueAutoDown", group="Auto", preselectTeleOp="CB112TWOCon10nov261748")
 
 public class BlueAutoDown extends OpMode {
 
-    int TPS_Poll_Wall = 1510;
+    int TPS_Poll_Wall = 1560;
+    int TPS_Poll_Wall2 = 1605;
     int TPS_Nect_Wall = 1900;
     private boolean tagFound = false;
 
     private final LimelightClusterTracker vision = new LimelightClusterTracker();
+
 
     private Follower follower;
     private final PoseFactory poseFactory = PoseFactory.degrees();
@@ -69,11 +72,11 @@ public class BlueAutoDown extends OpMode {
     private Command autoRoutine() {
         return parallel(
                 // Background shooter flywheels (runs for the entire match)
-                Shooter.run(TPS_Poll_Wall, TPS_Nect_Wall),
+                ShooterPIDF.run(TPS_Poll_Wall, TPS_Nect_Wall),
                 sequential(
                         // 1. Parallel: Wait at least 7.5s while running the 15s tag search
                         parallel(
-                                waitMs(7500),
+                                waitMs(3000),
                                 race(
                                         waitUntil(() -> {
                                             if (vision.getVisibleClusterTagCount() > 0) {
@@ -113,27 +116,31 @@ public class BlueAutoDown extends OpMode {
                                                         // 3-second plow wiggle at the flower
                                                         race(
                                                                 sequential(
-                                                                        Plow.run(0.8),
+                                                                        Plow.run(0.85),
                                                                         waitMs(250),
-                                                                        Plow.run(0.9),
+                                                                        Plow.run(0.93),
                                                                         waitMs(250),
-                                                                        Plow.run(0.8),
+                                                                        Plow.run(0.85),
                                                                         waitMs(250),
-                                                                        Plow.run(0.9),
+                                                                        Plow.run(0.93),
                                                                         waitMs(250),
-                                                                        Plow.run(0.8),
+                                                                        Plow.run(0.85),
                                                                         waitMs(250),
-                                                                        Plow.run(0.9),
+                                                                        Plow.run(0.93),
                                                                         waitMs(250),
-                                                                        Plow.run(0.8),
-                                                                        Plow.run(0.9)
+                                                                        Plow.run(0.90),
+                                                                        waitMs(250),
+                                                                        Plow.run(0.93)
                                                                 ),
                                                                 waitMs(3000)
                                                         ),
                                                         // Drive back to shootPollen with plow up
                                                         parallel(
                                                                 Plow.run(0),
-                                                                follow(follower, shootPollen())
+                                                                follow(follower, shootPollen()),
+                                                                Command.build()
+                                                                        .setStart(() -> ShooterPIDF.setTargets(TPS_Poll_Wall2, TPS_Nect_Wall))
+                                                                        .setDone(() -> true)
                                                         )
                                                 )
                                         ),
@@ -145,6 +152,8 @@ public class BlueAutoDown extends OpMode {
                                         // Second shot sequence (Starts ONLY after arriving at shootPollen)
                                         race(
                                                 parallel(
+
+
                                                         Kicker.run(-0.7, -1.0)
                                                 ),
                                                 waitMs(3000)
@@ -197,7 +206,8 @@ public class BlueAutoDown extends OpMode {
 
         Intake.init(hardwareMap);
         Kicker.init(hardwareMap);
-        Shooter.init(hardwareMap);
+       // Shooter.init(hardwareMap);
+        ShooterPIDF.init(hardwareMap);
         Plow.init(hardwareMap);
     }
 

@@ -1,9 +1,7 @@
 package org.firstinspires.ftc.teamcode.pedro.cb.teleop;
 
 import com.pedropathing.api.PoseFactory;
-import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
-import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.ftccommon.SoundPlayer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -29,10 +27,10 @@ public class CalibrateHiveTPS extends OpMode {
     private static final int PIPELINE_BLUE_CONSOLIDATED = 5;
 
     private static final double MAX_SHOOTER_TPS = 2800.0;
-    private static final double TPS_STEP = 50.0;
+    private static final double TPS_STEP = 25.0;
 
-    private double targetHeading = 0.0;
-    private boolean wasTurning = false;
+    private final ElapsedTime tagRumbleTimer = new ElapsedTime();
+    private boolean wasTagVisible = false;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
     private final LimelightClusterTracker clusterTracker = new LimelightClusterTracker();
@@ -66,8 +64,8 @@ public class CalibrateHiveTPS extends OpMode {
     private String lastRecordedCodeLine = "None yet";
 
     // Baseline starting velocities for manual calibration
-    private double pollTargetTps = 1800.0;
-    private double nectTargetTps = 2150.0;
+    private double pollTargetTps = 1590;
+    private double nectTargetTps = 1700.0;
 
     private final ElapsedTime loopTimer = new ElapsedTime();
     private double lastLoopMs = 0.0;
@@ -133,14 +131,6 @@ public class CalibrateHiveTPS extends OpMode {
         return (index == 0) ? "P4 - RED (30-37)" : "P5 - BLUE (38-45)";
     }
 
-    private static double deadzone(double value, double dz) {
-        return Math.abs(value) < dz ? 0.0 : value;
-    }
-
-    private static double normalizeAngle(double angleRad) {
-        return Math.atan2(Math.sin(angleRad), Math.cos(angleRad));
-    }
-
     @Override
     public void init_loop() {
         follower.update();
@@ -167,10 +157,6 @@ public class CalibrateHiveTPS extends OpMode {
 
     @Override
     public void start() {
-        follower.update();
-        targetHeading = follower.pose().heading();
-        wasTurning = false;
-
         loopTimer.reset();
         telemetry.speak("Calibration Mode Ready", null, null);
     }
@@ -202,45 +188,26 @@ public class CalibrateHiveTPS extends OpMode {
         }
         prevClearMapPressed = clearMapPressed;
 
-        // --- Drivetrain with Deadzones & Heading Hold ---
-        double forward = deadzone(-gamepad1.left_stick_y, 0.05);
+        double forward = -gamepad1.left_stick_y;
         double strafe;
-        double rawTurn;
-        double turnScale = 1.0 - (Math.abs(forward) / 2.0);
+        double turn;
+        double turnScale = 1.0 - (Math.abs(gamepad1.left_stick_y) / 2.0);
 
         if (!leftstickStrafe) {
-            strafe = deadzone(gamepad1.left_stick_x, 0.05);
-            rawTurn = deadzone(gamepad1.right_stick_x, 0.05) * turnScale;
+            strafe = gamepad1.left_stick_x;
+            turn = gamepad1.right_stick_x * turnScale;
         } else {
-            strafe = deadzone(gamepad1.right_stick_x, 0.05);
-            rawTurn = deadzone(gamepad1.left_stick_x, 0.05) * turnScale;
-        }
-
-        double currentHeading = follower.pose().heading();
-        double turn;
-
-        if (rawTurn != 0.0) {
-            wasTurning = true;
-            turn = rawTurn;
-        } else {
-            if (wasTurning) {
-                targetHeading = currentHeading;
-                wasTurning = false;
-            }
-            double headingError = normalizeAngle(targetHeading - currentHeading);
-            turn = clamp(headingError * 0.5, -0.25, 0.25);
+            strafe = gamepad1.right_stick_x;
+            turn = gamepad1.left_stick_x * turnScale;
         }
 
         double speedScale = gamepad1.left_bumper ? 1.0 : 0.78;
 
-        DrivePowers fieldCentricPowers = ManualDrive.fieldCentric(
+        follower.manual(
                 forward * speedScale,
-                strafe * speedScale,
-                turn * speedScale,
-                currentHeading
+                -strafe * speedScale,
+                -turn * speedScale
         );
-
-        follower.manual(fieldCentricPowers);
         follower.update();
 
         // Read nearest Hive AprilTag distance in the active consolidated pipeline
@@ -248,6 +215,21 @@ public class CalibrateHiveTPS extends OpMode {
         double effectiveDistInches = tagReading.valid
                 ? tagReading.distanceInches
                 : clusterTracker.getLastValidDistanceInches();
+
+        if (tagReading.valid) {
+            if (!wasTagVisible || tagRumbleTimer.milliseconds() > 350.0) {
+                gamepad1.rumble(0.75, 0.75, 150);
+                gamepad2.rumble(0.75, 0.75, 150);
+                tagRumbleTimer.reset();
+            }
+            wasTagVisible = true;
+        } else {
+            if (wasTagVisible) {
+                gamepad1.stopRumble();
+                gamepad2.stopRumble();
+                wasTagVisible = false;
+            }
+        }
 
         // Edge-detected D-pad presses for clean +/- 50 TPS adjustments
         boolean dpadUp = gamepad1.dpad_up || gamepad2.dpad_up;
@@ -297,15 +279,25 @@ public class CalibrateHiveTPS extends OpMode {
             Intake.setPower(rightTrig);
         }
 
-        // Fire kickers while holding cross
-        if (gamepad1.cross || gamepad2.cross) {
-            NectKick.setPower(-1.0);
-            PllnKick2.setPower(-1.0);
-            Intake.setPower(1.0);
+        double currentPollVel = ShooterPIDF.getPollenVelocity();
+        double currentNectVel = ShooterPIDF.getNectarVelocity();
+
+        // Fire kickers while holding cross ONLY when shooter velocity is near target TPS
+        if (gamepad1.circle || gamepad2.circle) {
+            if (currentPollVel < pollTargetTps + 40 && currentPollVel > pollTargetTps - 40) {
+                PllnKick2.setPower(-1.0);
+            }
+            if (currentNectVel < nectTargetTps + 40 && currentNectVel > nectTargetTps - 40) {
+                NectKick.setPower(-1.0);
+            }
+            Plow.setPosition(0.1);
+           // Intake.setPower(0.3);
         } else {
             NectKick.setPower(0.0);
             PllnKick2.setPower(0.0);
         }
+        PllnKick.setPower(0.5 * PllnKick2.getPower());
+
 
         // Manual TPS tuning (+/- 50 TPS per tap)
         if (upEdge) nectTargetTps += TPS_STEP;
@@ -316,7 +308,7 @@ public class CalibrateHiveTPS extends OpMode {
         pollTargetTps = clamp(pollTargetTps, 0.0, MAX_SHOOTER_TPS);
         nectTargetTps = clamp(nectTargetTps, 0.0, MAX_SHOOTER_TPS);
 
-        PllnKick.setPower(0.5 * PllnKick2.getPower());
+
         ShooterPIDF.updateTargets(pollTargetTps, nectTargetTps);
 
         // Stop shooters/kickers/intake on gamepad1.touchpad (keeps recorded map intact)
@@ -330,34 +322,31 @@ public class CalibrateHiveTPS extends OpMode {
             ShooterPIDF.stopAll();
         }
 
-        double currentPollVel = ShooterPIDF.getPollenVelocity();
-        double currentNectVel = ShooterPIDF.getNectarVelocity();
 
-        //telemetry.addLine("======= CALIBRATION MODE (MANUAL TPS) =======");
-        //telemetry.addData("Loop ms", round1(lastLoopMs));
+
+        telemetry.addLine("----------SHOOTERS (PIDF)--------");
+        telemetry.addData("Pollen Target TPS", round1(pollTargetTps));
+        telemetry.addData("Nectar Target TPS", round1(nectTargetTps));
+        telemetry.addData("Live Dist (in)", tagReading.valid ? round1(tagReading.distanceInches) : -1.0);
 
         telemetry.addLine("----------HIVE LIMELIGHT----------");
         telemetry.addData("Active Pipeline", getAllianceLabel(allianceIndex));
         telemetry.addData("Tag Visible", tagReading.valid);
         telemetry.addData("Nearest Tag ID", tagReading.valid ? tagReading.tagId : clusterTracker.getLastDetectedTagId());
-        telemetry.addData("Live Dist (in)", tagReading.valid ? round1(tagReading.distanceInches) : -1.0);
-        telemetry.addData("Last Valid Dist (in)", effectiveDistInches > 0.0 ? round1(effectiveDistInches) : -1.0);
+
+       // telemetry.addData("Last Valid Dist (in)", effectiveDistInches > 0.0 ? round1(effectiveDistInches) : -1.0);
         telemetry.addData("All Visible IDs", clusterTracker.getVisibleTagIdsString());
 
-        telemetry.addLine("----------SHOOTERS (PIDF)--------");
-        telemetry.addData("Pollen Target TPS", round1(pollTargetTps));
-       // telemetry.addData("Pollen Actual TPS", round1(currentPollVel));
-       // telemetry.addData("Pollen Current (A)", ShooterPIDF.getPollenCurrentAmps());
-        telemetry.addData("Nectar Target TPS", round1(nectTargetTps));
-       // telemetry.addData("Nectar Actual TPS", round1(currentNectVel));
-       // telemetry.addData("Nectar Current (A)", ShooterPIDF.getNectarCurrentAmps());
+
 
         distanceMap.addTelemetry(telemetry, currentPollVel, currentNectVel);
-        telemetry.addData("Last Saved Line", lastRecordedCodeLine);
-
+       // telemetry.addData("Last Saved Line", lastRecordedCodeLine);
+/*
         if (Intake instanceof DcMotorEx) {
             telemetry.addData("Intake Current (A)", ((DcMotorEx) Intake).getCurrent(CurrentUnit.AMPS));
         }
+
+ */
 
         telemetry.update();
     }
@@ -373,6 +362,9 @@ public class CalibrateHiveTPS extends OpMode {
         if (androidSoundPool != null) {
             androidSoundPool.close();
         }
+
+        if (gamepad1 != null) gamepad1.stopRumble();
+        if (gamepad2 != null) gamepad2.stopRumble();
     }
 
     private static double round1(double v) {

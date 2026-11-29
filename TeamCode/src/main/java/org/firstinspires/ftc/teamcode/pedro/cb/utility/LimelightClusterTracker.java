@@ -8,15 +8,12 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import java.util.List;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
-import org.firstinspires.ftc.teamcode.pedro.cb.utility.TelemetryUtil;
-
-import java.util.List;
 
 public class LimelightClusterTracker {
 
     private static final double METERS_TO_INCHES = 39.3700787;
+    public static final double ALIGNED_TOLERANCE_DEG = 15.0;
 
     private Limelight3A limelight;
     private int[] activeClusterIds;
@@ -24,33 +21,35 @@ public class LimelightClusterTracker {
 
     private double lastValidDistanceInches = -1.0;
     private int lastDetectedTagId = -1;
+    private double lastTxDeg = 0.0;
 
     // --- 4 Distinct Arrays for your Tag Clusters ---
-    //pipeline 0
-    public static final int[] RED_OPPOSITE_IDS = {30, 31, 32, 33}; // Pipeline 0
-   //Red up initial- pipeline 1
-    public static final int[] RED_AUDIENCE_IDS  = {34, 35, 36, 37}; // Pipeline 1
-
-    //pipeline 2
-    public static final int[] BLUE_AUDIENCE_IDS = {38, 39, 40, 41}; // Pipeline 2
-   //Blue Up initial - pipeline 3
-    public static final int[] BLUE_OPPOSITE_IDS = {42, 43, 44, 45}; // Pipeline 3
-
-    //pipeline # 4 - RED consolidated
-    public static final int[] RED_IDS = {30, 31, 32, 33,34, 35, 36, 37};
-
-    //pipeline # 5 - Blue consolidated
+    // pipeline 0
+    public static final int[] RED_OPPOSITE_IDS = {30, 31, 32, 33};
+    // Red up initial - pipeline 1
+    public static final int[] RED_AUDIENCE_IDS = {34, 35, 36, 37};
+    // pipeline 2
+    public static final int[] BLUE_AUDIENCE_IDS = {38, 39, 40, 41};
+    // Blue Up initial - pipeline 3
+    public static final int[] BLUE_OPPOSITE_IDS = {42, 43, 44, 45};
+    // pipeline # 4 - RED consolidated
+    public static final int[] RED_IDS = {30, 31, 32, 33, 34, 35, 36, 37};
+    // pipeline # 5 - Blue consolidated
     public static final int[] BLUE_IDS = {38, 39, 40, 41, 42, 43, 44, 45};
 
     public static class TagReading {
         public final boolean valid;
         public final int tagId;
         public final double distanceInches;
+        public final double txDeg;       // Horizontal offset from Limelight center (-left, +right)
+        public final boolean isAligned;  // True when valid && Math.abs(txDeg) <= ALIGNED_TOLERANCE_DEG
 
-        public TagReading(boolean valid, int tagId, double distanceInches) {
+        public TagReading(boolean valid, int tagId, double distanceInches, double txDeg) {
             this.valid = valid;
             this.tagId = tagId;
             this.distanceInches = distanceInches;
+            this.txDeg = txDeg;
+            this.isAligned = valid && Math.abs(txDeg) <= ALIGNED_TOLERANCE_DEG;
         }
     }
 
@@ -63,7 +62,6 @@ public class LimelightClusterTracker {
         limelight.start();
     }
 
-    // Add this method so TeleOp / Calibration can switch pipelines and tag IDs live
     public void setCluster(int pipelineIndex, int[] targetClusterIds) {
         this.activePipelineIndex = pipelineIndex;
         this.activeClusterIds = targetClusterIds;
@@ -85,16 +83,12 @@ public class LimelightClusterTracker {
         List<LLResultTypes.FiducialResult> visibleTags = result.getFiducialResults();
         int matchCount = 0;
 
-        // Traditional for loop using an index 'i'
         for (int i = 0; i < visibleTags.size(); i++) {
-            LLResultTypes.FiducialResult tag = visibleTags.get(i);
-            int detectedId = tag.getFiducialId();
-
-            // Traditional for loop to check against our cluster array
+            int detectedId = visibleTags.get(i).getFiducialId();
             for (int j = 0; j < activeClusterIds.length; j++) {
                 if (detectedId == activeClusterIds[j]) {
                     matchCount++;
-                    break; // Stop checking this tag once a match is found
+                    break;
                 }
             }
         }
@@ -114,7 +108,6 @@ public class LimelightClusterTracker {
             limelight.stop();
         }
     }
-
 
     public String getVisibleTagIdsString() {
         LLResult result = limelight.getLatestResult();
@@ -145,6 +138,10 @@ public class LimelightClusterTracker {
         return lastDetectedTagId;
     }
 
+    public double getLastTxDeg() {
+        return lastTxDeg;
+    }
+
     private boolean matchesActiveCluster(int detectedId) {
         if (activeClusterIds == null) {
             return true;
@@ -158,22 +155,23 @@ public class LimelightClusterTracker {
     }
 
     /**
-     * Returns the nearest visible tag in activeClusterIds (or any visible tag if
-     * activeClusterIds is null) along with its 3D distance in inches.
+     * Returns the nearest visible tag in activeClusterIds along with its 3D distance,
+     * horizontal angle offset (txDeg), and +/- 15 degree alignment status.
      */
     public TagReading getNearestClusterTag() {
         if (limelight == null) {
-            return new TagReading(false, -1, -1.0);
+            return new TagReading(false, -1, -1.0, 0.0);
         }
 
         LLResult result = limelight.getLatestResult();
         if (result == null || !result.isValid()) {
-            return new TagReading(false, -1, -1.0);
+            return new TagReading(false, -1, -1.0, 0.0);
         }
 
         List<LLResultTypes.FiducialResult> visibleTags = result.getFiducialResults();
         double bestDistanceInches = Double.MAX_VALUE;
         int bestTagId = -1;
+        double bestTxDeg = 0.0;
 
         for (int i = 0; i < visibleTags.size(); i++) {
             LLResultTypes.FiducialResult tag = visibleTags.get(i);
@@ -193,6 +191,7 @@ public class LimelightClusterTracker {
                 if (distInches > 0.0 && distInches < bestDistanceInches) {
                     bestDistanceInches = distInches;
                     bestTagId = detectedId;
+                    bestTxDeg = tag.getTargetXDegrees();
                 }
             }
         }
@@ -200,10 +199,10 @@ public class LimelightClusterTracker {
         if (bestTagId != -1) {
             lastDetectedTagId = bestTagId;
             lastValidDistanceInches = bestDistanceInches;
-            return new TagReading(true, bestTagId, bestDistanceInches);
+            lastTxDeg = bestTxDeg;
+            return new TagReading(true, bestTagId, bestDistanceInches, bestTxDeg);
         }
 
-        return new TagReading(false, -1, -1.0);
+        return new TagReading(false, -1, -1.0, 0.0);
     }
 }
-

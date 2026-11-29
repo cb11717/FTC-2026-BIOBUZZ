@@ -23,12 +23,13 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Kicker;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Shooter;
+import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 @Autonomous(name="BlueUp_Park", group="Auto", preselectTeleOp="CB112TWOCon10nov261748")
 
 public class BlueUp_Park extends OpMode {
 
-    int TPS_Poll_Wall = 1500;
+    int TPS_Poll_Wall = 1590;
     int TPS_Nect_Wall = 1900;
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
@@ -45,9 +46,9 @@ public class BlueUp_Park extends OpMode {
     private Command autoRoutine() {
         return parallel(
                 // 1. MECHANISMS: Run continuously in the background
-                Shooter.run(TPS_Poll_Wall, TPS_Nect_Wall),
+                ShooterPIDF.run(TPS_Poll_Wall, TPS_Nect_Wall),
                 sequential(
-                        waitMs(7000),           // Spin up shooter for 2.5 seconds
+                        waitMs(3000),           // Spin up shooter for 2.5 seconds
                         Kicker.run(-0.7, -1.0)  // Then start the kicker and keep it running
                 ),
 
@@ -76,7 +77,8 @@ public class BlueUp_Park extends OpMode {
         Scheduler.reset();
 
         follower = Constants.create(hardwareMap);
-        Shooter.init(hardwareMap);
+       // Shooter.init(hardwareMap);
+        ShooterPIDF.init(hardwareMap);
         Kicker.init(hardwareMap);
         OpModeStorage.selectedPosition = OpModeStorage.StartingPosition.BLUE_UP;
         follower.setPose(start);
