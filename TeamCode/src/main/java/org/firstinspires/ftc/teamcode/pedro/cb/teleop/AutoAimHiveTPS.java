@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.LimelightClusterTracker;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
-@TeleOp(name = "TELEOP: Auto Hive TPS", group = "Competition")
+@TeleOp(name = "AutoHiveTPS", group = "Competition")
 public class AutoAimHiveTPS extends OpMode {
 
     private enum ShotPreset {
@@ -82,14 +82,14 @@ public class AutoAimHiveTPS extends OpMode {
     // 0 = Red (Pipeline 4, tags 30-37), 1 = Blue (Pipeline 5, tags 38-45)
     private int allianceIndex = 0;
 
-    private ShotPreset activePreset = ShotPreset.NONE;
-    private String activeTpsSource = "Idle";
+    private ShotPreset activePreset = ShotPreset.WALL;
+    private String activeTpsSource = "Wall Default";
 
     private double lastValidDistInches = -1.0;
     private double pollOffsetTps = 0.0;
     private double nectOffsetTps = 0.0;
-    private double pollTargetTps = 0.0;
-    private double nectTargetTps = 0.0;
+    private double pollTargetTps = TPS_Poll_Wall;
+    private double nectTargetTps = TPS_Nect_Wall;
 
     private final ElapsedTime loopTimer = new ElapsedTime();
     private double lastLoopMs = 0.0;
@@ -134,13 +134,13 @@ public class AutoAimHiveTPS extends OpMode {
         Plow.setPosition(0.0);
         PlowL.setPosition(0.05);
 
-        activePreset = ShotPreset.NONE;
-        activeTpsSource = "Idle";
+        activePreset = ShotPreset.WALL;
+        activeTpsSource = "Wall Default";
         lastValidDistInches = -1.0;
         pollOffsetTps = 0.0;
         nectOffsetTps = 0.0;
-        pollTargetTps = 0.0;
-        nectTargetTps = 0.0;
+        pollTargetTps = TPS_Poll_Wall;
+        nectTargetTps = TPS_Nect_Wall;
     }
 
     private int resolveAllianceFromStorage(OpModeStorage.StartingPosition position) {
@@ -175,9 +175,9 @@ public class AutoAimHiveTPS extends OpMode {
     public void init_loop() {
         follower.update();
 
-        if (gamepad2.b || gamepad2.circle) {
+        if (gamepad2.cross) {
             applyAllianceSelection(1); // Blue (Pipeline 5)
-        } else if (gamepad2.x || gamepad2.square) {
+        } else if (gamepad2.circle) {
             applyAllianceSelection(0); // Red (Pipeline 4)
         }
 
@@ -265,7 +265,7 @@ public class AutoAimHiveTPS extends OpMode {
             }
         }
 
-        // Live TPS trim (+/- 25 TPS per tap) on top of selected preset or interpolated TPS
+        // Live TPS trim (+/- 25 TPS per tap)
         boolean dpadUp = gamepad1.dpad_up || gamepad2.dpad_up;
         boolean dpadDown = gamepad1.dpad_down || gamepad2.dpad_down;
         boolean dpadLeft = gamepad1.dpad_left || gamepad2.dpad_left;
@@ -299,8 +299,8 @@ public class AutoAimHiveTPS extends OpMode {
             activePreset = ShotPreset.WALL;
         }
 
-        double basePollTps = 0.0;
-        double baseNectTps = 0.0;
+        double basePollTps = TPS_Poll_Wall;
+        double baseNectTps = TPS_Nect_Wall;
 
         if (activePreset == ShotPreset.CORNER) {
             basePollTps = TPS_Poll_Corner;
@@ -322,10 +322,12 @@ public class AutoAimHiveTPS extends OpMode {
             } else {
                 basePollTps = TPS_Poll_Wall;
                 baseNectTps = TPS_Nect_Wall;
-                activeTpsSource = "Wall Fallback";
+                activeTpsSource = "Wall Default";
             }
         } else {
-            activeTpsSource = "Idle";
+            basePollTps = 0.0;
+            baseNectTps = 0.0;
+            activeTpsSource = "Stopped";
         }
 
         if (activePreset != ShotPreset.NONE) {
@@ -338,9 +340,9 @@ public class AutoAimHiveTPS extends OpMode {
 
         // Plow servos
         if (gamepad2.left_bumper) {
-            Plow.setPosition(0.0);
+            Plow.setPosition(0.05);
         } else if (gamepad2.right_bumper) {
-            Plow.setPosition(0.95);
+            Plow.setPosition(0.96);
         }
         PlowL.setPosition(clamp(Plow.getPosition() + 0.05, 0.0, 1.0));
 
@@ -367,7 +369,7 @@ public class AutoAimHiveTPS extends OpMode {
                 NectKick.setPower(-1.0);
             }
             Plow.setPosition(0.1);
-            Intake.setPower(0.3);
+            // Intake.setPower(0.3);
         } else {
             NectKick.setPower(0.0);
             PllnKick2.setPower(0.0);
@@ -383,7 +385,7 @@ public class AutoAimHiveTPS extends OpMode {
             PllnKick2.setPower(0.0);
             Intake.setPower(0.0);
             activePreset = ShotPreset.NONE;
-            activeTpsSource = "Idle";
+            activeTpsSource = "Stopped";
             pollOffsetTps = 0.0;
             nectOffsetTps = 0.0;
             pollTargetTps = 0.0;
@@ -408,10 +410,6 @@ public class AutoAimHiveTPS extends OpMode {
         telemetry.addData("All Visible IDs", clusterTracker.getVisibleTagIdsString());
         telemetry.addData("**Aligned (+/-15 deg)**", tagReading.valid && tagReading.isAligned);
         telemetry.addData("Tag Tx (deg)", tagReading.valid ? round1(tagReading.txDeg) : 0.0);
-
-        if (Intake instanceof DcMotorEx) {
-            telemetry.addData("Intake Current (A)", ((DcMotorEx) Intake).getCurrent(CurrentUnit.AMPS));
-        }
 
         telemetry.update();
     }

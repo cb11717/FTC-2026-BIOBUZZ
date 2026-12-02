@@ -25,7 +25,7 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Shooter;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
-@Autonomous(name="BlueUp_Park", group="Auto", preselectTeleOp="CB112TWOCon10nov261748")
+@Autonomous(name="BlueUp_Park", group="Auto", preselectTeleOp="CalibrateHiveTPS")
 
 public class BlueUp_Park extends OpMode {
 

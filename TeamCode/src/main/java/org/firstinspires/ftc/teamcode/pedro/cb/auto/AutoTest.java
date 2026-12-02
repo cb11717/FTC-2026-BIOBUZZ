@@ -33,7 +33,7 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.TelemetryUtil;
 import static com.pedropathing.api.Paths.*;
 
 @Autonomous(name="AutoTest", group="Auto", preselectTeleOp="TeleOpJava")
-
+@Disabled
 public class AutoTest extends OpMode {
 
     int TPS_Poll_Wall = 1590;

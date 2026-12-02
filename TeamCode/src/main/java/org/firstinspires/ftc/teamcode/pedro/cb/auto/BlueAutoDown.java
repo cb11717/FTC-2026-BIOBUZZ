@@ -33,12 +33,12 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.Separator;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Shooter;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
-@Autonomous(name="BlueAutoDown", group="Auto", preselectTeleOp="CB112TWOCon10nov261748")
+@Autonomous(name="BlueAutoDown", group="Auto", preselectTeleOp="CalibrateHiveTPS")
 
 public class BlueAutoDown extends OpMode {
 
-    int TPS_Poll_Wall = 1560;
-    int TPS_Poll_Wall2 = 1605;
+    int TPS_Poll_Wall = 1590;
+    int TPS_Poll_Wall2 = 1625;
     int TPS_Nect_Wall = 1900;
     private boolean tagFound = false;
 
@@ -95,9 +95,10 @@ public class BlueAutoDown extends OpMode {
                                         // First shot sequence (5 seconds)
                                         race(
                                                 parallel(
+                                                        Intake.run(-1.0),
                                                         Kicker.run(-0.7, -1.0)
                                                 ),
-                                                waitMs(5000)
+                                                waitMs(3500)
                                         ),
                                         // SAFETY: Ensure kicker is explicitly stopped before driving to flower
                                         race(
@@ -110,27 +111,27 @@ public class BlueAutoDown extends OpMode {
                                                 sequential(
                                                         // Drive to flower with plow down
                                                         parallel(
-                                                                Plow.run(0.9),
+                                                                Plow.run(0.97),
                                                                 follow(follower, flower())
                                                         ),
                                                         // 3-second plow wiggle at the flower
                                                         race(
                                                                 sequential(
-                                                                        Plow.run(0.85),
+                                                                        Plow.run(0.95),
+                                                                        waitMs(100),
+                                                                        Plow.run(0.92),
+                                                                        waitMs(100),
+                                                                        Plow.run(0.97),
+                                                                        waitMs(500),
+                                                                        // Plow.run(0.95),
+                                                                        //waitMs(250),
+                                                                        //Plow.run(0.90),
+                                                                        //waitMs(250),
+                                                                        Plow.run(0.92),
                                                                         waitMs(250),
-                                                                        Plow.run(0.93),
-                                                                        waitMs(250),
-                                                                        Plow.run(0.85),
-                                                                        waitMs(250),
-                                                                        Plow.run(0.93),
-                                                                        waitMs(250),
-                                                                        Plow.run(0.85),
-                                                                        waitMs(250),
-                                                                        Plow.run(0.93),
-                                                                        waitMs(250),
-                                                                        Plow.run(0.90),
-                                                                        waitMs(250),
-                                                                        Plow.run(0.93)
+                                                                        Plow.run(0.97),
+                                                                        waitMs(500)
+                                                                        //Plow.run(0.97)
                                                                 ),
                                                                 waitMs(3000)
                                                         ),
@@ -153,10 +154,10 @@ public class BlueAutoDown extends OpMode {
                                         race(
                                                 parallel(
 
-
+                                                        Intake.run(-1.0),
                                                         Kicker.run(-0.7, -1.0)
                                                 ),
-                                                waitMs(3000)
+                                                waitMs(3500)
                                         ),
                                         // Stop kicker after second shot
                                         race(

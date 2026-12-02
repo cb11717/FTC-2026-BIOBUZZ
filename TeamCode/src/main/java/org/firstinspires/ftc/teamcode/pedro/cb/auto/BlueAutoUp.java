@@ -34,7 +34,7 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.Separator;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.Shooter;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
-@Autonomous(name="BlueAutoUp", group="Auto", preselectTeleOp="TeleOpJava")
+@Autonomous(name="BlueAutoUp", group="Auto", preselectTeleOp="CalibrateHiveTPS")
 //@Disabled // Uncomment when ready to test
 public class BlueAutoUp extends OpMode {
 
@@ -93,6 +93,7 @@ public class BlueAutoUp extends OpMode {
                         waitMs(3000), // Spin up shooter for 5.5 seconds
                         race(
                                 parallel(
+                                        Intake.run(-1.0),
                                         Kicker.run(-0.7, -1.0)
                                 ),
                                 waitMs(3500)
@@ -109,27 +110,27 @@ public class BlueAutoUp extends OpMode {
                                 sequential(
                                         // Drive to flower with plow down
                                         parallel(
-                                                Plow.run(0.93),
+                                                Plow.run(0.97),
                                                 follow(follower, flower())
                                         ),
                                         // 3-second plow wiggle at the flower
                                         race(
                                                 sequential(
-                                                        Plow.run(0.82),
+                                                        Plow.run(0.95),
+                                                        waitMs(100),
+                                                        Plow.run(0.92),
+                                                        waitMs(100),
+                                                        Plow.run(0.97),
+                                                        waitMs(500),
+                                                        // Plow.run(0.95),
+                                                        //waitMs(250),
+                                                        //Plow.run(0.90),
+                                                        //waitMs(250),
+                                                        Plow.run(0.92),
                                                         waitMs(250),
-                                                        Plow.run(0.93),
-                                                        waitMs(250),
-                                                        Plow.run(0.82),
-                                                        waitMs(250),
-                                                        Plow.run(0.93),
-                                                        waitMs(250),
-                                                        Plow.run(0.82),
-                                                        waitMs(250),
-                                                        Plow.run(0.93),
-                                                        waitMs(250),
-                                                        Plow.run(0.9),
-                                                        waitMs(250),
-                                                        Plow.run(0.93)
+                                                        Plow.run(0.97),
+                                                        waitMs(500)
+                                                        //Plow.run(0.97)
                                                 ),
                                                 waitMs(3000)
                                         ),
@@ -169,6 +170,7 @@ public class BlueAutoUp extends OpMode {
                                         // First shot sequence after tip
                                         race(
                                                 parallel(
+                                                        Intake.run(-1.0),
                                                         Kicker.run(-0.7, -1.0)
                                                 ),
                                                 waitMs(3000)
@@ -198,13 +200,17 @@ public class BlueAutoUp extends OpMode {
                                         // Final shot sequence
                                         race(
                                                 parallel(
+                                                        Intake.run(-1.0),
                                                         Kicker.run(-0.7, -1.0)
                                                 ),
                                                 waitMs(3000)
                                         ),
                                         // SAFETY: Stop kicker
                                         race(
-                                                Kicker.run(0, 0),
+                                                parallel(
+                                                        Kicker.run(0, 0),
+                                                        Intake.run(0)
+                                                ),
                                                 waitMs(50)
 
                                         ),

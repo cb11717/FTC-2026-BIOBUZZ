@@ -19,7 +19,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 
-@Autonomous(name="RedDown_Park", group="Auto", preselectTeleOp="CB111TWOCon")
+@Autonomous(name="RedDown_Park", group="Auto", preselectTeleOp="CalibrateHiveTPS")
 
 public class RedDown_Park extends OpMode {
 

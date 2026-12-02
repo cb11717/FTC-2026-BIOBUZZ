@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 
 import org.firstinspires.ftc.robotcore.external.android.AndroidSoundPool;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
@@ -67,6 +68,15 @@ public class CalibrateHiveTPS extends OpMode {
     private double pollTargetTps = 1590;
     private double nectTargetTps = 1700.0;
 
+    private static final double TPS_Poll_Wall = 1590.0;
+    private static final double TPS_Nect_Wall = 1750.0;
+
+    private static final double TPS_Poll_Corner = 1710.0;
+    private static final double TPS_Nect_Corner = 1830.0;
+
+    private static final double TPS_Poll_Flower = 1615.0;
+    private static final double TPS_Nect_Flower = 1760.0;
+
     private final ElapsedTime loopTimer = new ElapsedTime();
     private double lastLoopMs = 0.0;
 
@@ -90,7 +100,7 @@ public class CalibrateHiveTPS extends OpMode {
         ControlHub_VoltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
         ExpansionHub2_VoltageSensor = hardwareMap.get(VoltageSensor.class, "Expansion Hub 2");
 
-        allianceIndex = 0; // Default to Red (Pipeline 4)
+        allianceIndex = resolveAllianceFromStorage(OpModeStorage.selectedPosition); // Default to Red (Pipeline 4)
         clusterTracker.init(
                 hardwareMap,
                 getPipelineForAlliance(allianceIndex),
@@ -109,6 +119,14 @@ public class CalibrateHiveTPS extends OpMode {
 
         Plow.setPosition(0.0);
         PlowL.setPosition(0.05);
+    }
+
+    private int resolveAllianceFromStorage(OpModeStorage.StartingPosition position) {
+        if (position == OpModeStorage.StartingPosition.BLUE_UP
+                || position == OpModeStorage.StartingPosition.BLUE_DOWN) {
+            return 1; // Blue (Pipeline 5)
+        }
+        return 0; // Red (Pipeline 4) for RED_UP, RED_DOWN, or UNDEFINED
     }
 
     private void applyAllianceSelection(int newIndex) {
@@ -135,9 +153,9 @@ public class CalibrateHiveTPS extends OpMode {
     public void init_loop() {
         follower.update();
 
-        if (gamepad2.b || gamepad2.circle) {
+        if (gamepad2.cross) {
             applyAllianceSelection(1); // Blue (Pipeline 5)
-        } else if (gamepad2.x || gamepad2.square) {
+        } else if (gamepad2.circle) {
             applyAllianceSelection(0); // Red (Pipeline 4)
         }
 
@@ -151,8 +169,10 @@ public class CalibrateHiveTPS extends OpMode {
         }
 
         telemetry.addLine("Select Alliance before Start: g2.x/square = RED (P4), g2.b/circle = BLUE (P5)");
+        telemetry.addData("Auto Start Pos", OpModeStorage.selectedPosition);
         telemetry.addData("Selected Alliance", getAllianceLabel(allianceIndex));
         telemetry.update();
+
     }
 
     @Override
@@ -216,7 +236,7 @@ public class CalibrateHiveTPS extends OpMode {
                 ? tagReading.distanceInches
                 : clusterTracker.getLastValidDistanceInches();
 
-        if (tagReading.valid) {
+        if (tagReading.valid && tagReading.isAligned) {
             if (!wasTagVisible || tagRumbleTimer.milliseconds() > 350.0) {
                 gamepad1.rumble(0.75, 0.75, 150);
                 gamepad2.rumble(0.75, 0.75, 150);
@@ -283,6 +303,41 @@ public class CalibrateHiveTPS extends OpMode {
         double currentNectVel = ShooterPIDF.getNectarVelocity();
 
         // Fire kickers while holding cross ONLY when shooter velocity is near target TPS
+        if (gamepad1.square || gamepad2.square) {
+            pollTargetTps = TPS_Poll_Corner;
+            nectTargetTps = TPS_Nect_Corner;
+            NectKick.setPower(-1.0);
+            PllnKick2.setPower(-1.0);
+            Intake.setPower(1.0);
+        } else if (gamepad1.triangle || gamepad2.triangle) {
+            pollTargetTps = TPS_Poll_Flower;
+            nectTargetTps = TPS_Nect_Flower;
+            NectKick.setPower(-1.0);
+            PllnKick2.setPower(-1.0);
+            Intake.setPower(1.0);
+        } else if (gamepad1.circle || gamepad2.circle) {
+            pollTargetTps = TPS_Poll_Wall;
+            nectTargetTps = TPS_Nect_Wall;
+            if (currentPollVel < TPS_Poll_Wall + 40 && currentPollVel > TPS_Poll_Wall - 40) {
+                PllnKick2.setPower(-1.0);
+            }
+            if (currentNectVel < TPS_Nect_Wall + 40 && currentNectVel > TPS_Nect_Wall - 40) {
+                NectKick.setPower(-1.0);
+            }
+            Plow.setPosition(0.1);
+            Intake.setPower(0.3);
+        } else {
+            if (upEdge) nectTargetTps += TPS_STEP;
+            if (leftEdge) nectTargetTps -= TPS_STEP;
+            if (rightEdge) pollTargetTps += TPS_STEP;
+            if (downEdge) pollTargetTps -= TPS_STEP;
+            NectKick.setPower(0.0);
+            PllnKick2.setPower(0.0);
+        }
+
+        PllnKick.setPower(0.5 * PllnKick2.getPower());
+
+        /*
         if (gamepad1.circle || gamepad2.circle) {
             if (currentPollVel < pollTargetTps + 40 && currentPollVel > pollTargetTps - 40) {
                 PllnKick2.setPower(-1.0);
@@ -296,6 +351,8 @@ public class CalibrateHiveTPS extends OpMode {
             NectKick.setPower(0.0);
             PllnKick2.setPower(0.0);
         }
+
+
         PllnKick.setPower(0.5 * PllnKick2.getPower());
 
 
@@ -304,6 +361,8 @@ public class CalibrateHiveTPS extends OpMode {
         if (leftEdge) nectTargetTps -= TPS_STEP;
         if (rightEdge) pollTargetTps += TPS_STEP;
         if (downEdge) pollTargetTps -= TPS_STEP;
+
+         */
 
         pollTargetTps = clamp(pollTargetTps, 0.0, MAX_SHOOTER_TPS);
         nectTargetTps = clamp(nectTargetTps, 0.0, MAX_SHOOTER_TPS);
