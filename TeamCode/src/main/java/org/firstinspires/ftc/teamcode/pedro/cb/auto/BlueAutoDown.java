@@ -37,9 +37,9 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 public class BlueAutoDown extends OpMode {
 
-    int TPS_Poll_Wall = 1590;
-    int TPS_Poll_Wall2 = 1625;
-    int TPS_Nect_Wall = 1900;
+    int TPS_Poll_Wall = 1580;
+    int TPS_Poll_Wall2 = 1620;
+    int TPS_Nect_Wall = 1760;
     private boolean tagFound = false;
 
     private final LimelightClusterTracker vision = new LimelightClusterTracker();

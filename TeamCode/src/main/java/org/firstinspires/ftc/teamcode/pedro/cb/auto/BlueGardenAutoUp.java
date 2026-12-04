@@ -32,8 +32,8 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 //@Disabled // Uncomment when ready to test
 public class BlueGardenAutoUp extends OpMode {
 
-    int TPS_Poll_Wall = 1590;
-    int TPS_Poll_Wall2 = 1610;
+    int TPS_Poll_Wall = 1605;
+    int TPS_Poll_Wall2 = 1615;
     int TPS_Poll_Wall3 = 1630;
     int TPS_Nect_Wall = 1760;
     private boolean tagFound = false;

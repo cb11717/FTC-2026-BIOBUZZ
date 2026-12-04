@@ -4,6 +4,7 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.ftccommon.SoundPlayer;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -21,6 +22,7 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 @TeleOp(name = "AutoHiveTPS", group = "Competition")
+@Disabled
 public class AutoAimHiveTPS extends OpMode {
 
     private enum ShotPreset {
@@ -38,7 +40,7 @@ public class AutoAimHiveTPS extends OpMode {
     private static final double VELOCITY_TOLERANCE_TPS = 40.0;
 
     private static final double TPS_Poll_Wall = 1590.0;
-    private static final double TPS_Nect_Wall = 1750.0;
+    private static final double TPS_Nect_Wall = 1720.0;
 
     private static final double TPS_Poll_Corner = 1690.0;
     private static final double TPS_Nect_Corner = 1825.0;

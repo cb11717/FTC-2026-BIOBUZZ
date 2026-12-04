@@ -13,7 +13,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 public class LimelightClusterTracker {
 
     private static final double METERS_TO_INCHES = 39.3700787;
-    public static final double ALIGNED_TOLERANCE_DEG = 15.0;
+    public static final double ALIGNED_TOLERANCE_DEG = 7.0;
 
     private Limelight3A limelight;
     private int[] activeClusterIds;

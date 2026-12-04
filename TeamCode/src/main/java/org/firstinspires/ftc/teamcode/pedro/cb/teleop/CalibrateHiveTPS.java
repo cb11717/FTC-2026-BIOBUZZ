@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.HiveShooterDistanceMap;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.LimelightClusterTracker;
 import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
-@TeleOp(name = "CALIBRATE: Hive Distance vs TPS", group = "Calibration")
+@TeleOp(name = "CalibrateHiveTPS", group = "Calibration")
 public class CalibrateHiveTPS extends OpMode {
 
     private static final int PIPELINE_RED_CONSOLIDATED = 4;
@@ -69,7 +69,7 @@ public class CalibrateHiveTPS extends OpMode {
     private double nectTargetTps = 1700.0;
 
     private static final double TPS_Poll_Wall = 1590.0;
-    private static final double TPS_Nect_Wall = 1750.0;
+    private static final double TPS_Nect_Wall = 1720.0;
 
     private static final double TPS_Poll_Corner = 1710.0;
     private static final double TPS_Nect_Corner = 1830.0;

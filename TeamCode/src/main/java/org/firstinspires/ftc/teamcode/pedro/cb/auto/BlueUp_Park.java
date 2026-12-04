@@ -29,8 +29,8 @@ import org.firstinspires.ftc.teamcode.pedro.cb.utility.ShooterPIDF;
 
 public class BlueUp_Park extends OpMode {
 
-    int TPS_Poll_Wall = 1590;
-    int TPS_Nect_Wall = 1900;
+    int TPS_Poll_Wall = 1605;
+    int TPS_Nect_Wall = 1760;
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
 
